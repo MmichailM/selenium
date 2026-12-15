@@ -1,4 +1,5 @@
 import org.junit.After;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.openqa.selenium.WebDriver;
@@ -15,11 +16,14 @@ public class SeleniumTest {
 
     @Test
     public void titleTest() {
-
+        webDriver.get(url);
+        Assert.assertEquals(webDriver.getTitle(), "Официальный сайт ВятГУ");
     }
 
     @After
     public void quit() {
-        webDriver.close();
+        if (webDriver != null) {
+            webDriver.quit();
+        }
     }
 }
