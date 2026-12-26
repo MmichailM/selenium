@@ -1,6 +1,8 @@
+import org.example.ScreenshotOnFailureExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.openqa.selenium.*;
@@ -14,11 +16,16 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+import static org.example.ScreenshotUtils.save;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 public class OldVyatsuSeleniumTest {
     private WebDriver webDriver;
+
+    @RegisterExtension
+    final ScreenshotOnFailureExtension screenshotOnFailure =
+            new ScreenshotOnFailureExtension(() -> webDriver);
 
     @BeforeEach
     public void setup() {
@@ -34,7 +41,11 @@ public class OldVyatsuSeleniumTest {
 
     @Test
     public void titleTest() {
-        assertEquals("Официальный сайт ВятГУ", webDriver.getTitle());
+        String title = webDriver.getTitle();
+
+        save(webDriver, "old.vyatsu_title");
+
+        assertEquals("Официальный сайт ВятГУ", title);
     }
 
     @Test
@@ -44,6 +55,8 @@ public class OldVyatsuSeleniumTest {
         WebElement firstLi = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(By.xpath("//*[@id=\"jsddm\"]/li[1]")));
 
+        save(webDriver, "old.vyatsu_getlist");
+
         Actions action = new Actions(webDriver);
         action.moveToElement(firstLi).perform();
 
@@ -52,7 +65,11 @@ public class OldVyatsuSeleniumTest {
         ((JavascriptExecutor) webDriver).executeScript("arguments[0].click();", targetMenuItem);
 
         wait.until(ExpectedConditions.titleContains("Образовательные стандарты"));
-        assertEquals("Сведения об ОО Образовательные стандарты и требования", webDriver.getTitle());
+
+        save(webDriver, "old.vyatsu_educationOrganisationInfo");
+
+        String title = webDriver.getTitle();
+        assertEquals("Сведения об ОО Образовательные стандарты и требования", title);
     }
 
     @Test
@@ -61,13 +78,19 @@ public class OldVyatsuSeleniumTest {
 
         WebElement search = wait.until(ExpectedConditions.elementToBeClickable(By.name("query")));
         search.sendKeys("отпуск");
+
+        save(webDriver, "old.vyatsu_searchInput");
+
         search.submit();
 
         wait.until(ExpectedConditions.urlContains("/search/"));
 
+        save(webDriver, "old.vyatsu_searchDone");
+
         WebElement columnCenter = webDriver.findElement(By.className("column-center"));
         List<WebElement> results = columnCenter.findElements(By.xpath("./*[following-sibling::*[contains(concat(' ', normalize-space(@class), ' '), ' pager ')]]"));
 
+        System.out.println("Найдено результатов по запросу «отпуск»: " + results.size());
         assertFalse(results.isEmpty());
     }
 
@@ -83,9 +106,13 @@ public class OldVyatsuSeleniumTest {
         WebElement student = wait.until(ExpectedConditions.elementToBeClickable(
                 By.xpath("//a[contains(normalize-space(.), 'Студенту')]")));
 
+        save(webDriver, "old.vyatsu_toStudent");
+
         student.click();
 
         wait.until(ExpectedConditions.urlContains("studentu-1"));
+
+        save(webDriver, "old.vyatsu_toStudentPage");
 
         WebElement subscription = webDriver.findElement(By.className("subscription"));
 
@@ -99,16 +126,32 @@ public class OldVyatsuSeleniumTest {
         email.clear();
         email.sendKeys(testEmail);
 
+        save(webDriver, "old.vyatsu_emailInput");
+
         WebElement button = subscription.findElement(By.className("submit"));
         button.click();
 
         wait.until(ExpectedConditions.urlContains("/subscription/add"));
 
+        save(webDriver, "old.vyatsu_subscriptionForm_" + String.join("_", testName.split(" ")));
+
         String result = webDriver.findElement(By.tagName("body")).getText();
 
-        System.out.println("Сценарий: " + testName);
-        System.out.println("Email: " + testEmail);
-        System.out.println("Результат: " + result);
+        String message;
+        if (result.contains("Неправильно введен e-mail")) {
+            message = "Неправильно введен e-mail";
+        }
+        else if (result.contains("Указанный e-mail уже находится в базе данных")) {
+            message = "Указанный e-mail уже находится в базе данных";
+        }
+        else if (result.contains("успешно добавлен в список рассылки новостей")) {
+            message = "Адрес успешно добавлен в список рассылки";
+        }
+        else {
+            message = "Получен ответ от сайта";
+        }
+
+        System.out.println("Сценарий: " + testName + ". " + message);
 
         assertFalse(result.isBlank());
     }
