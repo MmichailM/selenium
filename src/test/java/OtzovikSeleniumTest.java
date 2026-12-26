@@ -20,7 +20,7 @@ public class OtzovikSeleniumTest {
     public void setup() {
         ChromeOptions options = new ChromeOptions();
         options.addArguments(
-                "--unsafely-treat-insecure-origin-as-secure=http://old.vyatsu.ru"
+                "--unsafely-treat-insecure-origin-as-secure=https://otzovik.com"
         );
 
         webDriver = new ChromeDriver(options);
